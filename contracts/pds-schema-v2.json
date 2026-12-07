@@ -1,0 +1,55 @@
+{
+  "name": "pds-schema",
+  "version": 2,
+  "database": "PostgreSQL (Supabase)",
+  "sql": "supabase/schema.sql",
+  "rules": {
+    "timezone": "Asia/Seoul",
+    "date": "date 열(period_start, period_end, due_date)은 서울 달력 날짜 YYYY-MM-DD",
+    "timestamp": "timestamptz 열은 UTC로 저장하고 화면에서 Asia/Seoul로 표시. 입력한 시각은 +09:00으로 해석",
+    "duration_unit": "분 (integer)",
+    "priority": { "1": "높음", "2": "보통", "3": "낮음" },
+    "delete": "물리 삭제 없음. 할 일 삭제는 tasks.deleted_at 기록",
+    "late": "완료 아님 AND due_date < 서울 기준 오늘",
+    "idempotency": "completions.idempotency_key unique + task_id당 reverted_at IS NULL 행 1건"
+  },
+  "tables": {
+    "plans": {
+      "columns": {
+        "id": "uuid PK", "title": "text", "period_start": "date", "period_end": "date",
+        "priority": "smallint 1..3", "success_criteria": "text", "estimated_minutes": "integer",
+        "source_review_id": "uuid NULL FK reviews.id (이 계획에 반영한 개선점)",
+        "created_at": "timestamptz", "updated_at": "timestamptz"
+      }
+    },
+    "plan_revisions": {
+      "note": "트리거만 기록. revision 1이 최초 계획",
+      "columns": { "id": "uuid PK", "plan_id": "uuid FK plans.id", "revision": "integer", "snapshot": "jsonb (plans 행 전체)", "recorded_at": "timestamptz" }
+    },
+    "tasks": {
+      "columns": {
+        "id": "uuid PK", "plan_id": "uuid FK plans.id", "title": "text", "due_date": "date NULL",
+        "priority": "smallint 1..3", "tags": "text[]", "estimated_minutes": "integer",
+        "deleted_at": "timestamptz NULL", "created_at": "timestamptz", "updated_at": "timestamptz"
+      }
+    },
+    "executions": {
+      "note": "추가만 가능. plans 값을 바꾸지 않음",
+      "columns": {
+        "id": "uuid PK", "task_id": "uuid FK tasks.id", "started_at": "timestamptz", "ended_at": "timestamptz",
+        "actual_minutes": "integer", "blocker": "text NULL", "created_at": "timestamptz"
+      }
+    },
+    "completions": {
+      "note": "complete_task / reopen_task 함수만 기록",
+      "columns": { "id": "uuid PK", "task_id": "uuid FK tasks.id", "idempotency_key": "uuid UNIQUE", "completed_at": "timestamptz", "reverted_at": "timestamptz NULL" }
+    },
+    "reviews": {
+      "columns": { "id": "uuid PK", "plan_id": "uuid FK plans.id", "improvement": "text", "metrics": "jsonb (저장 시점 집계)", "created_at": "timestamptz" }
+    }
+  },
+  "relations": [
+    "plans 1-N plan_revisions", "plans 1-N tasks", "tasks 1-N executions", "tasks 1-N completions",
+    "plans 1-N reviews", "reviews 1-N plans (source_review_id: 다음 계획)"
+  ]
+}

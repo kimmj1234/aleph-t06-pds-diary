@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' https://cdn.jsdelivr.net https://fonts.googleapis.com; font-src https://cdn.jsdelivr.net https://fonts.gstatic.com; connect-src 'self' https://*.supabase.co; img-src 'self' data:; base-uri 'none'">
+  <title>어긋남 일기 | Plan-Do-See 다이어리</title>
+  <meta name="description" content="계획, 실행, 회고를 이어서 내 계획이 어느 쪽으로 빗나가는지 보는 다이어리">
+  <meta name="theme-color" content="#222a4a">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='8' width='20' height='6' rx='3' fill='%23f5c451'/%3E%3Crect x='9' y='18' width='20' height='6' rx='3' fill='%23f29dbd'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">본문으로 건너뛰기</a>
+
+  <header class="top">
+    <p class="brand">어긋남 일기</p>
+    <nav class="index" aria-label="다이어리 색인">
+      <a href="#plan" data-stage="plan">계획</a>
+      <a href="#do" data-stage="do">실행</a>
+      <a href="#see" data-stage="see">회고</a>
+    </nav>
+    <button type="button" class="btn ghost" id="export">내보내기</button>
+  </header>
+
+  <p class="notice" role="note">지금은 로그인이 없어 링크를 아는 사람은 누구나 볼 수 있습니다. 남이 봐도 괜찮은 내용만 넣으세요</p>
+
+  <main id="main" class="sheet">
+    <section class="cover" aria-labelledby="cover-title">
+      <div class="plan-switch">
+        <div id="plan-tabs" role="group" aria-label="계획 고르기"></div>
+        <button type="button" class="btn small" id="new-plan">새 계획</button>
+      </div>
+      <h1 id="cover-title">불러오는 중</h1>
+      <p id="cover-sub" class="cover-sub"></p>
+      <div id="drift" class="drift"></div>
+    </section>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <section id="plan" class="stage" data-stage="plan" aria-labelledby="h-plan">
+      <header class="stage-head">
+        <h2 id="h-plan">계획</h2>
+        <p>처음 세운 내용은 고쳐도 남습니다.</p>
+        <button type="button" class="btn" id="edit-plan">계획 고치기</button>
+      </header>
+      <div class="plan-grid">
+        <div id="plan-facts"></div>
+        <div>
+          <h3>수정 이력</h3>
+          <ol id="revisions" class="timeline"></ol>
+        </div>
+      </div>
+    </section>
+
+    <section id="do" class="stage" data-stage="do" aria-labelledby="h-do">
+      <header class="stage-head">
+        <h2 id="h-do">실행</h2>
+        <p>할 일을 처리하고, 실제로 걸린 시간을 적습니다.</p>
+        <button type="button" class="btn" id="new-task">할 일 추가</button>
+      </header>
+
+      <form id="filters" class="filters" role="search" aria-label="할 일 검색, 필터, 정렬">
+        <label class="grow"><span>검색</span><input type="search" name="q" placeholder="제목 또는 태그"></label>
+        <label><span>상태</span><select name="status"><option value="all">전체</option><option value="open">진행 중</option><option value="done">완료</option></select></label>
+        <label><span>우선순위</span><select name="priority"><option value="">전체</option><option value="1">높음</option><option value="2">보통</option><option value="3">낮음</option></select></label>
+        <label><span>태그</span><select name="tag"><option value="">전체</option></select></label>
+        <label><span>정렬</span><select name="sort"></select></label>
+      </form>
+      <p id="sort-note" class="sort-note" aria-live="polite"></p>
+      <ul id="tasks" class="tasks"></ul>
+
+      <h3 class="log-title">실행 기록</h3>
+      <ol id="runs" class="timeline runs"></ol>
+    </section>
+
+    <section id="see" class="stage" data-stage="see" aria-labelledby="h-see">
+      <header class="stage-head">
+        <h2 id="h-see">회고</h2>
+        <p>숫자를 누르면 그 숫자를 만든 기록이 열립니다.</p>
+      </header>
+      <div id="metrics" class="metrics"></div>
+      <div id="evidence" class="evidence" tabindex="-1" aria-live="polite" hidden></div>
+
+      <form id="improve" class="improve">
+        <label for="improvement">다음 계획에 반영할 개선점 한 줄</label>
+        <div class="row">
+          <input id="improvement" name="improvement" required maxlength="300" placeholder="예: 허락이 필요한 일은 시작 전에 먼저 받는다">
+          <button class="btn">회고 저장</button>
+        </div>
+      </form>
+      <ul id="reviews" class="reviews"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">시간은 분 단위로 저장하고, 날짜는 서울 시간 기준입니다.</footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <dialog id="dialog" aria-labelledby="dialog-title">
+    <form id="dialog-form" method="dialog">
+      <h2 id="dialog-title"></h2>
+      <div id="dialog-fields" class="fields"></div>
+      <p id="dialog-error" class="error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="button" class="btn ghost" id="dialog-cancel">닫기</button>
+        <button class="btn" id="dialog-save">저장</button>
+      </div>
+    </form>
+  </dialog>
+
+  <noscript><p class="notice">이 다이어리는 자바스크립트가 필요합니다.</p></noscript>
+</body>
+</html>
